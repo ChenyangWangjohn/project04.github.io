@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CS180 Project 4: Neural Radiance Fields</title>
+    <meta name="description" content="CS180 Project 4: NeRF Implementation">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>CS 180 Project 4</h1>
+            <p class="subtitle">CS 180: Computer Vision • Fall 2024</p>
+            <p class="project-title">Neural Radiance Fields (NeRF)</p>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Overview -->
+        <section id="overview">
+            <h2>Overview</h2>
+            <div class="content">
+                <p>
+                    This project implements Neural Radiance Fields (NeRF) for 3D scene reconstruction from 2D images.
+                    Starting from camera calibration, I built up through 2D neural fields to full 3D NeRF,
+                    culminating in reconstructing my own captured object—an anime figurine.
+                </p>
+            </div>
+        </section>
+
+        <!-- Part 0: Camera Calibration -->
+        <section id="part0">
+            <h2>Part 0: Camera Calibration and 3D Scanning</h2>
+            <p class="section-intro">Using ArUco markers for precise camera calibration and pose estimation.</p>
+
+            <h3>Part 0.1-0.2: Camera Calibration & Dataset Capture</h3>
+            <div class="content">
+                <p>I captured 56 images of an anime figurine using ArUco markers (10cm, DICT_4X4_100) for calibration:</p>
+                <ul>
+                    <li><strong>Calibration:</strong> Used 20 calibration images with ArUco board to obtain intrinsic parameters
+                    (fx≈2036, fy≈2018, cx≈1503, cy≈1982) and distortion coefficients using cv2.calibrateCamera.</li>
+                    <li><strong>Dataset:</strong> Captured 56 images of the object from various angles while keeping the ArUco marker visible.</li>
+                </ul>
+            </div>
+
+            <div class="image-grid">
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part0_01_sample_calibration_image.png" alt="Calibration Board">
+                        <figcaption><strong>Calibration Board</strong> ArUco marker grid for intrinsic calibration</figcaption>
+                    </figure>
+                </div>
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part0_02_detected_markers.png" alt="Marker Detection">
+                        <figcaption><strong>Marker Detection</strong> Corner detection and ID extraction</figcaption>
+                    </figure>
+                </div>
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part2_6_new/01_sample_undistorted.png" alt="My Object">
+                        <figcaption><strong>My Object</strong> Anime figurine to be reconstructed</figcaption>
+                    </figure>
+                </div>
+            </div>
+
+            <h3>Part 0.3-0.4: Pose Estimation & Undistortion</h3>
+            <div class="content">
+                <p>Applied cv2.solvePnP to estimate camera poses for each image, then undistorted using cv2.getOptimalNewCameraMatrix.</p>
+            </div>
+
+            <div class="image-grid">
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part0_03_undistortion_comparison.png" alt="Undistortion">
+                        <figcaption><strong>Undistortion Comparison</strong> Before/after lens distortion correction</figcaption>
+                    </figure>
+                </div>
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part0_custom_dataset_overview.png" alt="Dataset Overview" style="grid-column: span 2;">
+                        <figcaption><strong>Dataset Overview</strong> Sample of 56 captured views</figcaption>
+                    </figure>
+                </div>
+            </div>
+
+            <h3>Camera Frustum Visualization (Viser)</h3>
+            <div class="image-grid">
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part0_06_viser_view1.png" alt="Viser View 1">
+                        <figcaption><strong>Viser View 1</strong> 3D camera positions around object</figcaption>
+                    </figure>
+                </div>
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part0_06_viser_view2.png" alt="Viser View 2">
+                        <figcaption><strong>Viser View 2</strong> Alternative perspective of camera setup</figcaption>
+                    </figure>
+                </div>
+            </div>
+        </section>
+
+        <!-- Part 1: 2D Neural Field -->
+        <section id="part1">
+            <h2>Part 1: Fit Neural Field to 2D Image</h2>
+            <p class="section-intro">Learning to represent images as continuous functions using MLPs with positional encoding.</p>
+
+            <h3>Architecture Details</h3>
+            <div class="content">
+                <ul>
+                    <li><strong>Network:</strong> 4 hidden layers, 256 units each, ReLU activations</li>
+                    <li><strong>Positional Encoding:</strong> L=10 frequencies using sinusoidal functions</li>
+                    <li><strong>Learning Rate:</strong> 1e-2 with Adam optimizer</li>
+                    <li><strong>Batch Size:</strong> 10,000 random pixel samples per iteration</li>
+                    <li><strong>Training:</strong> 2,500 iterations</li>
+                </ul>
+            </div>
+
+            <h3>Training Progression</h3>
+            <div class="image-grid">
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part1/01_input_image.png" alt="Input">
+                        <figcaption><strong>Original Image</strong></figcaption>
+                    </figure>
+                </div>
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part1/03_iter_0001.png" alt="Iter 0">
+                        <figcaption><strong>Iteration 0</strong> Random initialization</figcaption>
+                    </figure>
+                </div>
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part1/03_iter_0500.png" alt="Iter 500">
+                        <figcaption><strong>Iteration 500</strong> Learning structure</figcaption>
+                    </figure>
+                </div>
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part1/03_iter_2500.png" alt="Iter 2500">
+                        <figcaption><strong>Iteration 2500</strong> Final result (35.69 dB)</figcaption>
+                    </figure>
+                </div>
+            </div>
+
+            <h3>Hyperparameter Study</h3>
+            <div class="image-grid">
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part1/06_hyperparameter_grid.png" alt="Hyperparameter Grid">
+                        <figcaption><strong>2×2 Grid</strong> L={1,10} × Width={64,256}</figcaption>
+                    </figure>
+                </div>
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part1/05_learning_curves.png" alt="PSNR Curve">
+                        <figcaption><strong>PSNR Curve</strong> Training convergence to 35.69 dB</figcaption>
+                    </figure>
+                </div>
+            </div>
+        </section>
+
+        <!-- Part 2: Multi-view NeRF (Lego) -->
+        <section id="part2">
+            <h2>Part 2: Fit Neural Radiance Field from Multi-view</h2>
+            <p class="section-intro">Full NeRF implementation with volume rendering on the Lego bulldozer dataset.</p>
+
+            <h3>Part 2.1-2.2: Ray Generation & Sampling</h3>
+            <div class="content">
+                <p>Implemented pixel-to-ray conversion through camera and world transformations,
+                with stratified sampling along rays (64 samples per ray between near=2.0 and far=6.0).</p>
+            </div>
+
+            <div class="image-grid">
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part2/01_lego_dataset.png" alt="Lego Dataset">
+                        <figcaption><strong>Lego Dataset</strong> 100 training views</figcaption>
+                    </figure>
+                </div>
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part2/02_ray_directions.png" alt="Ray Directions">
+                        <figcaption><strong>Ray Directions</strong> Rays cast through image pixels</figcaption>
+                    </figure>
+                </div>
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part2/03_ray_sampling.png" alt="Ray Sampling">
+                        <figcaption><strong>Ray Sampling</strong> Stratified points along rays</figcaption>
+                    </figure>
+                </div>
+            </div>
+
+            <h3>Part 2.3-2.5: Network & Volume Rendering</h3>
+            <div class="content">
+                <ul>
+                    <li><strong>Network:</strong> 8 layers with skip connection at layer 4, hidden_dim=256</li>
+                    <li><strong>Encoding:</strong> L_pos=10 for positions, L_dir=4 for view directions</li>
+                    <li><strong>Volume Rendering:</strong> C(r) = Σ T_i * (1 - exp(-σ_i * δ_i)) * c_i</li>
+                    <li><strong>Training:</strong> 5,000 iterations, batch_size=4096 rays</li>
+                </ul>
+            </div>
+
+            <div class="image-grid">
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part2/04_training_curves.png" alt="Training Curves">
+                        <figcaption><strong>Training Progress</strong> PSNR improvement over iterations</figcaption>
+                    </figure>
+                </div>
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part2/05_validation_renders.png" alt="Validation">
+                        <figcaption><strong>Validation Results</strong> Ground truth vs. rendered</figcaption>
+                    </figure>
+                </div>
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part2/06_novel_view_samples.png" alt="Novel Views">
+                        <figcaption><strong>Novel Views</strong> Test camera synthesis</figcaption>
+                    </figure>
+                </div>
+            </div>
+
+            <h3>360° Novel View Synthesis</h3>
+            <div class="image-single">
+                <figure>
+                    <img src="pictures/part2/nerf_360_rotation.gif" alt="360 rotation" style="max-width: 600px;">
+                    <figcaption><strong>360° Rotation Video</strong> Novel views around the Lego bulldozer</figcaption>
+                </figure>
+            </div>
+
+            <div class="image-grid">
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part2/frame_000.png" alt="0°" style="transform: scaleY(-1);">
+                        <figcaption><strong>0°</strong></figcaption>
+                    </figure>
+                </div>
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part2/frame_030.png" alt="90°" style="transform: scaleY(-1);">
+                        <figcaption><strong>90°</strong></figcaption>
+                    </figure>
+                </div>
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part2/frame_060.png" alt="180°" style="transform: scaleY(-1);">
+                        <figcaption><strong>180°</strong></figcaption>
+                    </figure>
+                </div>
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part2/frame_090.png" alt="270°" style="transform: scaleY(-1);">
+                        <figcaption><strong>270°</strong></figcaption>
+                    </figure>
+                </div>
+            </div>
+        </section>
+
+        <!-- Part 2.6: Custom Object NeRF -->
+        <section id="part2-6">
+            <h2>Part 2.6: Train NeRF on Personal Dataset</h2>
+            <p class="section-intro">Applying NeRF to my captured anime figurine dataset with extensive optimization.</p>
+
+            <h3>Hyperparameter Modifications</h3>
+            <div class="content">
+                <p><strong>Initial Problem:</strong> Validation PSNR only ~8 dB with severe overfitting on train/val split.</p>
+
+                <p><strong>Key Changes from Part 2:</strong></p>
+                <ul>
+                    <li><strong>Dataset Strategy:</strong> Used all 56 images for training (no validation split) - appropriate for single-scene reconstruction</li>
+                    <li><strong>Near/Far Bounds:</strong> Adjusted to near=0.1, far=2.0 (vs. 2.0/6.0 for Lego)</li>
+                    <li><strong>Learning Rate:</strong> Increased to 1e-3 (from 5e-4) for faster convergence</li>
+                    <li><strong>Model Capacity:</strong> Increased hidden_dim to 384 (from 256)</li>
+                    <li><strong>Training Duration:</strong> Extended to 10,000 iterations with milestones=[5000, 7500]</li>
+                    <li><strong>Resolution:</strong> Reduced to 300px (from 500px) for manageable training time</li>
+                </ul>
+            </div>
+
+            <h3>Dataset and Camera Setup</h3>
+            <div class="image-grid">
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part2_6_new/01_sample_undistorted.png" alt="Sample">
+                        <figcaption><strong>Sample Image</strong> One of 56 calibrated views</figcaption>
+                    </figure>
+                </div>
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part2_6_new/360_camera_trajectory.png" alt="Trajectory">
+                        <figcaption><strong>Camera Trajectory</strong> Training (blue) and 360° path (red)</figcaption>
+                    </figure>
+                </div>
+            </div>
+
+            <h3>Training Progression</h3>
+            <div class="image-grid">
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part2_6_new/intermediate_iter_00500.png" alt="500">
+                        <figcaption><strong>Iteration 500</strong> Early training</figcaption>
+                    </figure>
+                </div>
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part2_6_new/intermediate_iter_01500.png" alt="1500">
+                        <figcaption><strong>Iteration 1500</strong> Forming shape</figcaption>
+                    </figure>
+                </div>
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part2_6_new/intermediate_iter_03000.png" alt="3000">
+                        <figcaption><strong>Iteration 3000</strong> Adding detail</figcaption>
+                    </figure>
+                </div>
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part2_6_new/intermediate_iter_04000.png" alt="5000">
+                        <figcaption><strong>Iteration 5000</strong> Near convergence</figcaption>
+                    </figure>
+                </div>
+            </div>
+
+            <div class="image-single">
+                <figure>
+                    <img src="pictures/part2_6_new/04_training_curves.png" alt="Training curves">
+                    <figcaption><strong>Training Loss Plot</strong> PSNR improvement over 10k iterations</figcaption>
+                </figure>
+            </div>
+
+            <h3>Performance Optimization</h3>
+            <div class="content">
+                <p><strong>Critical Bottleneck Fixed:</strong> CPU↔GPU Transfer</p>
+                <p>Rewrote <code>sample_along_rays()</code> in pure PyTorch, eliminating NumPy conversions.
+                This achieved <strong>3-5x speedup</strong> and ~90% GPU utilization (from ~20%).</p>
+
+                <div style="background: #f8f9fa; padding: 1rem; border-radius: 4px; margin: 1rem 0;">
+                    <code style="color: #d73a49;">- pts = torch.from_numpy(np_array).cuda()  # Slow!</code><br>
+                    <code style="color: #28a745;">+ pts = torch.linspace(...).to(device)     # Fast!</code>
+                </div>
+            </div>
+
+            <h3>Final Results: 360° Novel View Synthesis</h3>
+            <div class="image-single">
+                <figure>
+                    <img src="pictures/part2_6_new/new_object_360_rotation.gif" alt="360 custom" style="max-width: 600px;">
+                    <figcaption><strong>360° Rotation (Animated GIF)</strong> 120 frames @ 15fps, 8-second smooth rotation</figcaption>
+                </figure>
+            </div>
+
+            <div class="image-grid">
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part2_6_new/frame_000.png" alt="0°">
+                        <figcaption><strong>0°</strong></figcaption>
+                    </figure>
+                </div>
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part2_6_new/frame_030.png" alt="90°">
+                        <figcaption><strong>90°</strong></figcaption>
+                    </figure>
+                </div>
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part2_6_new/frame_060.png" alt="180°">
+                        <figcaption><strong>180°</strong></figcaption>
+                    </figure>
+                </div>
+                <div class="image-item">
+                    <figure>
+                        <img src="pictures/part2_6_new/frame_090.png" alt="270°">
+                        <figcaption><strong>270°</strong></figcaption>
+                    </figure>
+                </div>
+            </div>
+        </section>
+
+        <!-- Key Learnings -->
+        <section id="learnings">
+            <h2>Key Learnings</h2>
+            <div class="content">
+                <h3>1. Camera Calibration is Critical</h3>
+                <p>Small errors in intrinsics (fx, fy, cx, cy) compound during volume rendering,
+                leading to blurry reconstructions. Proper calibration with ArUco markers was essential.</p>
+
+                <h3>2. Single-Scene Training Strategy</h3>
+                <p>For NeRF on a single object, using all available images for training (no validation split)
+                is the correct approach. The model should "overfit" to perfectly reconstruct this one scene.</p>
+
+                <h3>3. Performance Bottlenecks Matter</h3>
+                <p>The CPU↔GPU transfer bottleneck was killing performance. Pure PyTorch operations
+                provided 3-5x speedup—a massive improvement for what seemed like a minor change.</p>
+
+                <h3>4. Hyperparameter Sensitivity</h3>
+                <p>NeRF is highly sensitive to near/far bounds, learning rate schedules, and sampling density.
+                Systematic tuning based on understanding failure modes was essential.</p>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>CS 180 Project 4 • Fall 2024 • UC Berkeley</p>
+        </div>
+    </footer>
+</body>
+</html>
